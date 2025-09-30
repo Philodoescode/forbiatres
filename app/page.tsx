@@ -1,3 +1,5 @@
+// FILE: app/page.tsx
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -113,7 +115,6 @@ export default function Home() {
 
           <div className="details">
             <h4 className="color1">Happy Birthday, Tota!</h4>
-            <h4 className="color2">(Seashell Seeker Extraordinaire)</h4>
 
             {/* Replaced original "Dad" message with the user's new birthday message for Tota */}
             <p>
@@ -144,7 +145,7 @@ export default function Home() {
         />
       </div>
 
-      <BirthdayCake animate={false} />
+      <BirthdayCake animate={activeSection > 0} />
 
       <div className="gallery-container">
         <div style={{ height: '100%', position: 'relative' }}>
