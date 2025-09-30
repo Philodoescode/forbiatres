@@ -1,26 +1,383 @@
-@import "tailwindcss";
+/* ---------- globals.css (CORRECTED - Flip Restored, Text Not Mirrored) ---------- */
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Make sure the page and root elements always occupy viewport */
+html, body, #__next {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  -webkit-text-size-adjust: 100%; /* prevents font scaling on some mobiles */
+  touch-action: manipulation; /* reduce double-tap zoom / weird pinch behavior */
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* Keep your aesthetic, but allow vertical scrolling */
+body {
+  font-family: var(--font-indie-flower), cursive;
+  /* CHANGED: Swapped yellow/orange gradient for a soft pink one */
+  background: radial-gradient(#ffdde1, #ffc7d2);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+main {
+  width: 100%;
+  position: relative;
+}
+
+/* This new element creates the scrollable height for the page */
+.scroll-area {
+  height: 300vh; /* 3 sections for 3 states */
+  width: 1px;
+  position: relative;
+  z-index: -1;
+}
+
+/* Canvas / background */
+canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: -1;
+}
+
+/* Fireworks cursor */
+.fireworks-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 9999;
+  pointer-events: none;
+}
+
+/* Selection */
+::selection { background: transparent; }
+
+h4 { font-size: 26px; line-height: 1px; font-family: var(--font-amatic-sc), cursive; }
+/* CHANGED: New accent colors */
+.color1{color:#FF69B4} /* Hot Pink */
+.color2{color:#C71585} /* Medium Violet Red */
+
+/* --------------------
+   Card wrapper: use fixed so it stays centered to viewport always
+   -------------------- */
+.card-wrapper {
+  cursor: default; /* No longer clickable */
+  z-index: 10;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(360px, 85vw);
+  height: calc(min(360px, 85vw) * 4 / 3);
+  max-width: 360px;
+  max-height: 480px;
+  transition: top 0.8s ease, transform 0.8s ease;
+  box-sizing: border-box;
+}
+
+/* 
+   Card internals: 
+   *** FIX: Only overflow: hidden was removed to allow 3D rotation. ***
+*/
+.card {
+  /* CHANGED: Card colors and shadow */
+  color: #6a2c5a; /* Dark magenta text */
+  width: 100%;
+  height: 100%;
+  background: #fff0f5; /* Lavender Blush background */
+  transform-style: preserve-3d;
+  transform: perspective(2000px);
+  box-shadow: inset 300px 0 50px rgba(131, 70, 110, 0.4), 20px 0 60px rgba(131, 70, 110, 0.4);
+  transition: transform 1s, box-shadow 1s; /* Transition includes box-shadow for the animation */
+  position: relative;
+}
+
+/* small-screen hover safety */
+.card:hover {
+  transform: perspective(2000px) rotate(15deg) scale(1.2);
+  /* The shadow "moves" by transitioning to a smaller inset and larger outer shadow */
+  box-shadow: inset 20px 0 50px rgba(131, 70, 110, 0.4), 0 10px 100px rgba(131, 70, 110, 0.4);
+}
+
+/* decorative edges */
+.card:before, .card:after { position: absolute; content: ''; }
+/* CHANGED: Edge colors to match new theme */
+.card:before { top:-5px; left:0; width:100%; height:5px; background:#f2d8e1; transform-origin:bottom; transform: skewX(-45deg); }
+.card:after  { top:0; right:-5px; width:5px; height:100%; background:#e6c1d1; transform-origin:left; transform: skewY(-45deg); }
+
+/* image box (The rotating cover) */
+.card .imgBox { width:100%; height:100%; position:relative; transform-origin:left; transition:.7s; }
+.card .imgBox img { width:100%; height:100%; object-fit:cover; }
+
+/* The 'bark' layer (The back surface background) */
+.card .bark { 
+  position:absolute; 
+  background:#fff0f5; /* CHANGED: background to match card */
+  width:100%; 
+  height:100%; 
+  opacity:0; 
+  transition:.7s;
+}
+
+/* hover transforms */
+.card:hover .imgBox { transform: rotateY(-135deg); }
+.card:hover .bark {
+  opacity: 1;
+  transition: .6s;
+  /* Adds a shadow to the inside of the opened card cover */
+  box-shadow: 300px 200px 100px rgba(131, 70, 110, 0.3) inset; /* CHANGED: shadow color */
+}
+
+/* details inside card (The back surface text) */
+.card .details {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  padding: 0 20px;
+  z-index: -1;
+  margin-top: 60px;
+  width: 100%;
+  transform: rotate(-3deg);
+  transform-origin: top left;
+}
+
+.card .details p {
+  font-size: 15px;
+  line-height: 1.6; /* Readable line height for multi-line paragraphs */
+  transform: none; /* Remove individual rotation from paragraphs */
+  padding: 0;
+  margin: 0 0 1em 0; /* Add bottom margin for spacing */
+}
+
+.card .details h4 {
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+/* Utility class for text alignment (used in the signature) */
+.text-right {
+  text-align: right;
+}
+
+/* scroll hint */
+.click-hint {
+  position: absolute;
+  bottom: -45px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #6a2c5a; /* CHANGED color */
+  font-family: var(--font-amatic-sc), cursive;
+  font-size: 1.5rem;
+  font-weight: 700;
+  text-shadow: 1px 1px 3px rgba(255,255,255,0.7); /* CHANGED shadow */
+  transition: opacity 0.5s ease;
+  pointer-events: none;
+  white-space: nowrap;
+  opacity: 1;
+}
+/* Hide hint ONLY when gallery is fully visible */
+main.section-2 .click-hint {
+  opacity: 0;
+}
+
+/* Curved loop */
+.curved-loop-container {
+  position: fixed;
+  top: calc(50% + 200px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100vw;
+  margin-top: 2rem;
+  pointer-events: auto;
+  transition: opacity 0.5s ease, top 0.8s ease-in-out;
+  opacity: 1;
+  z-index: 5;
+}
+main:not(.section-0) .curved-loop-container {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.curved-loop-container > div { min-height:auto !important; align-items:flex-start !important; pointer-events:auto; }
+.curved-loop-container svg { font-size: 4rem; height: 150px; aspect-ratio: auto; }
+/* CHANGED: fill color to hot pink */
+.birthday-text-loop { fill: #ff69b4; font-family: var(--font-amatic-sc), cursive; font-weight:700; text-transform: uppercase; }
+
+/* ---------------- Birthday Cake ---------------- */
+.cake-container {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  transform: translateY(100%);
+  transition: transform 0.8s ease-in-out 0.2s;
+  z-index: 5;
+  pointer-events: none;
+}
+
+#cake {
+  display: block;
+  position: relative;
+  margin: -150px auto 0 auto;
+  width: 200px;
+  height: auto;
+}
+
+/* --- Candles & Flame (ANIMATION TRIGGERED BY CLASS) --- */
+.velas {
+  background:#fff; border-radius:10px; position:absolute; top:228px; left:50%; margin-left:-2.4px; margin-top:-8.33333333px; width:5px; height:35px;
+  transform: translateY(-300px);
+  backface-visibility: hidden;
+}
+/* CORRECTED TIMING: The SVG animation takes ~4.6s. This now starts right after. */
+.cake-container.is-animating .velas {
+  animation: in 500ms 4.6s ease-out forwards;
+}
+
+/* Candle stripe color to pink */
+.velas:after, .velas:before { background: rgba(224, 60, 126, 0.7); content: ""; position:absolute; width:100%; height:2.22222222px; }
+.velas:after { top:25%; left:0; } .velas:before { top:45%; left:0; }
+
+.fuego { border-radius:100%; position:absolute; top:-20px; left:50%; margin-left:-2.6px; width:6.666667px; height:18px; }
+/* CORRECTED TIMING: Flames start 0.5s after candles appear. */
+.cake-container.is-animating .fuego:nth-child(1) { animation: fuego 2s 5.1s infinite; }
+.cake-container.is-animating .fuego:nth-child(2) { animation: fuego 1.5s 5.1s infinite; }
+.cake-container.is-animating .fuego:nth-child(3) { animation: fuego 1s 5.1s infinite; }
+.cake-container.is-animating .fuego:nth-child(4) { animation: fuego 0.5s 5.1s infinite; }
+.cake-container.is-animating .fuego:nth-child(5) { animation: fuego 0.2s 5.1s infinite; }
+
+/* Flame color to pink/purple "magic" flame */
+@keyframes fuego {
+  0%,100% {
+    background: rgba(255, 182, 193, .5);
+    box-shadow: 0 0 40px 10px rgba(255, 228, 225, .3);
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    background: rgba(218, 112, 214, .1);
+    box-shadow: 0 0 40px 20px rgba(255, 228, 225, .3);
+    transform: translateY(-20px) scale(0);
+  }
+}
+@keyframes in { to { transform: translateY(0); } }
+
+/* CHANGED: Text color */
+.cake-container .text { color:#8c527f; font-family: var(--font-amatic-sc), cursive; font-weight:700; text-align:center; margin-top:-60px; margin-bottom:20px; }
+.cake-container .text h1 { font-size: 3rem; line-height:1; }
+.cake-container .text p { font-size:2rem; }
+
+/* Fade cake text when gallery is active */
+main.section-2 .cake-container .text {
+  opacity: 0;
+  transition: opacity 0.5s ease 0.5s;
+  pointer-events: none;
+}
+
+/* ---------------- Circular Gallery ---------------- */
+.gallery-container {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 40vh;
+  max-height: 350px;
+  opacity: 0;
+  transform: translateY(100%);
+  transition: opacity 0.8s ease, transform 0.8s ease;
+  pointer-events: none;
+  z-index: 4;
+}
+
+/* =======================================
+   Scroll-based Section Animation States
+   ======================================= */
+
+/* SECTION 1: Cake is visible */
+main.section-1 .card-wrapper {
+  top: 25vh;
+}
+main.section-1 .cake-container {
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+/* SECTION 2: Gallery is visible */
+main.section-2 .card-wrapper {
+  top: 15vh;
+  transform: translate(-50%, -50%) scale(0.9);
+}
+main.section-2 .cake-container {
+  transform: translateY(-320px);
+}
+main.section-2 .gallery-container {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+/* ==========================
+   Responsive breakpoints
+   ========================== */
+
+@media (max-width: 768px) {
+  .curved-loop-container svg { font-size: 3rem; height:120px; }
+  main.section-1 .card-wrapper,
+  main.section-2 .card-wrapper {
+    top: 20vh;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@media (max-width: 480px) {
+  .card-wrapper {
+    width: min(90vw, 320px);
+    height: calc(min(90vw, 320px) * 4 / 3);
+    max-width: 320px;
+    max-height: 426px;
+  }
+
+  .card .details p { font-size: 13px; }
+  .card .details h4 { font-size: 22px; }
+  .card .details { margin-top: 50px; }
+
+  main.section-1 .card-wrapper {
+    top: 15vh;
+    transform: translate(-50%, -50%) scale(0.85);
+  }
+  main.section-2 .card-wrapper {
+    top: 10vh;
+    transform: translate(-50%, -50%) scale(0.8);
+  }
+
+  .card:hover {
+    transform: perspective(2000px) rotate(10deg) scale(1.08);
+    /* The same shadow effect applies on smaller screens */
+    box-shadow: inset 20px 0 50px rgba(131, 70, 110, 0.4), 0 10px 100px rgba(131, 70, 110, 0.4);
+  }
+
+  .curved-loop-container {
+    top: 50%;
+    margin-top: calc(56.66vw + 1rem);
+    max-height: 150px;
+  }
+  main:not(.section-0) .curved-loop-container { top: -100%; }
+
+  .curved-loop-container svg { font-size: 2.2rem; height:100px; }
+
+  .click-hint { bottom: -35px; font-size:1.3rem; }
+
+  .cake-container { bottom: -30px; }
+  #cake { transform: scale(0.8); transform-origin: bottom center; margin: -150px auto -50px auto; }
+  .cake-container .text { margin-top: -100px; }
+  .cake-container .text h1 { font-size:2.5rem; }
+  .cake-container .text p { font-size:1.5rem; }
+
+  .gallery-container {
+    height: 35vh;
+    max-height: 300px;
+  }
 }

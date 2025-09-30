@@ -1,103 +1,161 @@
-import Image from "next/image";
+"use client";
+
+import { useState, useEffect } from "react";
+import Balloons from "@/components/Balloons";
+import CurvedLoop from "@/components/curved-loop";
+import FireworksCursor from "@/components/FireworksCursor";
+import BirthdayCake from "@/components/BirthdayCake";
+import CircularGallery from "@/components/CircularGallery";
+
+// Array of all .jpg photos from the public folder (excluding main.jpg)
+const jpgImages = [
+  '20250930_205628-1d05.jpg', '20250930_205628-1ff5.jpg',
+  '20250930_205628-41e0.jpg', '20250930_205628-5a1e.jpg',
+  '20250930_205628-7055.jpg', '20250930_205628-a518.jpg',
+  '20250930_205628-cb85.jpg', '20250930_205628-d2ea.jpg',
+  '20250930_205628-e012.jpg', '20250930_205628-e5a0.jpg',
+  '20250930_210238-0058.jpg', '20250930_210238-248f.jpg',
+  '20250930_210238-2b3f.jpg', '20250930_210238-431f.jpg',
+  '20250930_210238-59fe.jpg', '20250930_210238-77a0.jpg',
+  '20250930_210238-8ac9.jpg', '20250930_210238-94a9.jpg',
+  '20250930_210238-99f7.jpg', '20250930_210238-9a32.jpg',
+  '20250930_210238-9e0a.jpg', '20250930_210238-ace9.jpg',
+  '20250930_210238-d5d4.jpg', '20250930_210238-e788.jpg',
+  '20250930_210238-eb24.jpg', '20250930_210238-fbaf.jpg'
+];
+
+// Format the image list for the CircularGallery component
+const galleryImages = jpgImages.map((img) => ({
+  image: `/${img}`,
+  text: ''
+}));
 
 export default function Home() {
-  return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+  const [activeSection, setActiveSection] = useState(0);
+  const [cardInteracted, setCardInteracted] = useState(false);
+  const [isTouchDevice, setIsTouchDevice] = useState(false);
+  const [hintText, setHintText] = useState("");
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
+  useEffect(() => {
+    // Prevent browser from restoring scroll position on refresh, which caused auto-scrolling
+    if ('history' in window) {
+      window.history.scrollRestoration = 'manual';
+    }
+    
+    // Detect touch device for appropriate hint text
+    const touchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    setIsTouchDevice(touchDevice);
+    setHintText(touchDevice ? "Tap the card to open!" : "Hover to open the card!");
+
+    const handleScroll = () => {
+      const vh = window.innerHeight;
+      const scrollY = window.scrollY;
+
+      let currentSection = 0;
+      if (scrollY >= vh * 0.7 && scrollY < vh * 1.7) {
+        currentSection = 1;
+      } else if (scrollY >= vh * 1.7) {
+        currentSection = 2;
+      }
+
+      setActiveSection(currentSection);
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll();
+
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+    };
+  }, []);
+
+  // This effect updates the hint text based on user actions and scroll position
+  useEffect(() => {
+    if (!cardInteracted) {
+      setHintText(isTouchDevice ? "Tap the card to open!" : "Hover to open the card!");
+    } else {
+      if (activeSection === 0) {
+        setHintText("Scroll down for a surprise!");
+      } else if (activeSection === 1) {
+        setHintText("Scroll for more memories...");
+      } else {
+        // Text is kept for a smooth fade-out as section-2 is applied via CSS
+        setHintText("Scroll for more memories...");
+      }
+    }
+  }, [cardInteracted, activeSection, isTouchDevice]);
+
+  const handleCardInteraction = () => {
+    if (!cardInteracted) {
+      setCardInteracted(true);
+    }
+  };
+
+  return (
+    <main className={`section-${activeSection}`}>
+      <FireworksCursor />
+      <Balloons />
+
+      <div 
+        className="card-wrapper"
+        onMouseEnter={handleCardInteraction}
+        onClick={handleCardInteraction}
+      >
+        <div className="card">
+          <div className="imgBox">
+            <div className="bark"></div>
+            {/* seashell / beach themed image for Tota */}
+            <img
+              src="/main.jpg"
+              alt="card"
             />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+          </div>
+
+          <div className="details">
+            <h4 className="color1">Happy Birthday, Tota!</h4>
+            <h4 className="color2">(Seashell Seeker Extraordinaire)</h4>
+
+            {/* Replaced original "Dad" message with the user's new birthday message for Tota */}
+            <p>
+              Sending birthday wishes sailing across the sea to the sweetest shell collector I know.
+            </p>
+            <p>
+              May you find a special shell that sparkles like your smile, get an extra-big slice of cake,
+              and laugh with friends all day.
+            </p>
+            <p>
+              Hope your pockets fill with tiny treasures and your day is full of happy surprises.
+            </p>
+            <p>Can’t wait to hear all about the party!</p>
+            <p className="text-right">— Philoo</p>
+          </div>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+
+        <p className="click-hint">{hintText}</p>
+      </div>
+
+      <div className="curved-loop-container">
+        <CurvedLoop
+          marqueeText="Happy ✦ Birthday ✦ Tota ✦"
+          speed={1}
+          curveAmount={80}
+          className="birthday-text-loop"
+          interactive={true}
+        />
+      </div>
+
+      <BirthdayCake animate={false} />
+
+      <div className="gallery-container">
+        <div style={{ height: '100%', position: 'relative' }}>
+          <CircularGallery items={galleryImages} bend={3} textColor="#ffffff" borderRadius={0.05} scrollEase={0.02} />
+        </div>
+      </div>
+
+      <div className="scroll-area"></div>
+
+      {/* Scoped styles to prevent overlapping and ensure paragraphs stack vertically */}
+      
+    </main>
   );
 }
